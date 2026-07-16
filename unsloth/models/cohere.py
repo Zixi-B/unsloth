@@ -24,7 +24,7 @@ try:
         apply_rotary_pos_emb,
         repeat_kv,
     )
-except:
+except Exception:
     from packaging.version import Version
     transformers_version = Version(transformers_version)
     if not transformers_version >= Version("4.42"):
@@ -46,7 +46,7 @@ try:
         CohereSdpaAttention,
         CohereFlashAttention2,
     )
-except:
+except Exception:
     CohereSdpaAttention   = CohereAttention
     CohereFlashAttention2 = CohereAttention
 pass

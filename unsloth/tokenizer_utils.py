@@ -148,7 +148,7 @@ def convert_to_fast_tokenizer(
             )
         else:
             FastTokenizer = PreTrainedTokenizerFast
-    except:
+    except Exception:
         FastTokenizer = PreTrainedTokenizerFast
     pass
 
@@ -325,7 +325,7 @@ def assert_same_tokenization(slow_tokenizer, fast_tokenizer):
             fast_tokenizer(string).input_ids
 
         return check_chat_template and check_special_tokens
-    except:
+    except Exception:
         # For eg see https://github.com/unslothai/unsloth/issues/292
         # Sometimes tokenizer has weird tokens, causing a combined tokenization to fail.
         # [TODO] We temporarily disable this for CodeLlama tokenizers
@@ -378,7 +378,7 @@ def fix_sentencepiece_tokenizer(
         # [TODO] Hack for Starling - try except
         try:
             tokenizer_piece = tokenizer_file.pieces[ids]
-        except:
+        except Exception:
             continue
         assert(tokenizer_piece.piece == old_token)
         tokenizer_piece.piece = new_token
@@ -503,7 +503,7 @@ def _load_correct_tokenizer(
             from_slow         = True,
             cache_dir         = cache_dir,
         )
-    except:
+    except Exception:
         slow_tokenizer = None
         # print(
         #     f"Unsloth: {tokenizer_name} has no tokenizer.model file.\n"\
@@ -651,14 +651,14 @@ def fix_chat_template(tokenizer):
         ]
         tokenizer.apply_chat_template(messages, add_generation_prompt = False, tokenize = False)
         is_sharegpt = False
-    except:
+    except Exception:
         try:
             messages = [
                 {"from": "human", "value": "Who are you?"},
             ]
             tokenizer.apply_chat_template(messages, add_generation_prompt = False, tokenize = False)
             is_sharegpt = True
-        except:
+        except Exception:
             is_sharegpt = None
         pass
     pass
@@ -841,7 +841,7 @@ def check_tokenizer(
                     _reload = False,
                 )
                 break
-            except:
+            except Exception:
                 # Tokenizer has out of bounds issues and we can't
                 # load the slow tokenizer version :(
                 logger.warning_once(
@@ -865,7 +865,7 @@ from trl.trainer.sft_trainer import *
 from transformers.trainer import *
 try:
     from trl.trainer.sft_trainer import neftune_post_forward_hook
-except:
+except Exception:
     def neftune_post_forward_hook(module, input, output):
         """
         Implements the NEFTune forward pass for the model using forward hooks. Note this works only for
@@ -903,7 +903,7 @@ def patch_sft_trainer_tokenizer():
     """
     try:
         sft_trainer = eval(f"trl.trainer.sft_trainer.SFTTrainer")
-    except:
+    except Exception:
         return
     all_imports = dir(trl.trainer.sft_trainer)
 

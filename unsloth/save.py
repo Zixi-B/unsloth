@@ -34,10 +34,10 @@ from .tokenizer_utils import fix_sentencepiece_gguf
 from huggingface_hub import HfApi
 try:
     from huggingface_hub import get_token
-except:
+except Exception:
     try:
         from huggingface_hub.utils import get_token
-    except:
+    except Exception:
         # For older versions of huggingface_hub
         from huggingface_hub.utils._token import get_token
     pass
@@ -262,7 +262,7 @@ def unsloth_save_model(
         from huggingface_hub import whoami
         try:
             username = whoami(token = token)["name"]
-        except:
+        except Exception:
             raise RuntimeError(
                 "Unsloth: Please supply a token!\n"\
                 "Go to https://huggingface.co/settings/tokens"
@@ -594,7 +594,7 @@ def unsloth_save_model(
             try:
                 # Skip for Gemma 2
                 state_dict[f"model.layers.{j}.{item}.weight"] = eval(f"layer.{item}.weight.data")
-            except:
+            except Exception:
                 continue
         pass
     pass
@@ -1399,7 +1399,7 @@ def _determine_username(save_directory, old_username, token):
                 username = old_username
             pass
             save_directory = f"{username}/{save_directory}"
-        except:
+        except Exception:
             raise RuntimeError(f"Unsloth: {save_directory} is not a Huggingface directory.")
     else:
         username = save_directory.split("/")[0]
@@ -1440,8 +1440,11 @@ def create_huggingface_repo(
         )
         card = ModelCard(content)
         card.push_to_hub(save_directory, token = token)
-    except:
-        pass
+    except Exception as error:
+        logger.warning_once(
+            f"Unsloth: Failed to create repo or upload the model card for `{save_directory}`. "\
+            f"Continuing anyway - the model upload itself is unaffected.\nError: {error}"
+        )
     hf_api = HfApi(token = token)
     return save_directory, hf_api
 pass
@@ -1481,8 +1484,11 @@ def upload_to_huggingface(
         )
         card = ModelCard(content)
         card.push_to_hub(save_directory, token = token)
-    except:
-        pass
+    except Exception as error:
+        logger.warning_once(
+            f"Unsloth: Failed to create repo or upload the model card for `{save_directory}`. "\
+            f"Continuing anyway - the model upload itself is unaffected.\nError: {error}"
+        )
 
     if file_location is not None:
         # Now upload file
@@ -1810,7 +1816,7 @@ def unsloth_save_pretrained_gguf(
         try:
             new_save_directory, old_username = unsloth_save_model(**arguments)
             makefile = None
-        except:
+        except Exception:
             # Retry by recloning llama.cpp
             if IS_KAGGLE_ENVIRONMENT:
                 # Kaggle is weird - no blocking installs, and no CUDA?
@@ -1988,7 +1994,7 @@ def unsloth_push_to_hub_gguf(
         try:
             new_save_directory, old_username = unsloth_save_model(**arguments)
             makefile = None
-        except:
+        except Exception:
             # Retry by recloning llama.cpp
             if IS_KAGGLE_ENVIRONMENT:
                 # Kaggle is weird - no blocking installs, and no CUDA?
@@ -2422,7 +2428,7 @@ def patch_saving_functions(model, vision = False):
 
     try:
         self.original_push_to_hub(**arguments)
-    except:
+    except Exception:
         del arguments["tags"]
         self.original_push_to_hub(**arguments)
     pass

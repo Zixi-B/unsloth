@@ -228,7 +228,7 @@ try:
             return fast_rms_layernorm(self, X, gemma = False)
         pass
     pass
-except:
+except Exception:
     pass
 pass
 
@@ -238,7 +238,7 @@ def patch_rms_layernorm():
     try:
         import transformers.models.mllama.modeling_mllama
         transformers.models.mllama.modeling_mllama.MllamaTextRMSNorm = Unsloth_MllamaTextRMSNorm
-    except:
+    except Exception:
         pass
     return
 pass
@@ -250,7 +250,7 @@ def unpatch_rms_layernorm():
     try:
         import transformers.models.mllama.modeling_mllama
         transformers.models.mllama.modeling_mllama.MllamaTextRMSNorm = MllamaTextRMSNorm
-    except:
+    except Exception:
         pass
     return
     return

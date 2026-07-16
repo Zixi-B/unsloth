@@ -118,7 +118,7 @@ try:
             pass
         pass
     pass
-except:
+except Exception:
     pass
 pass
 
@@ -142,7 +142,7 @@ import triton
 libcuda_dirs = lambda: None
 if Version(triton.__version__) >= Version("3.0.0"):
     try: from triton.backends.nvidia.driver import libcuda_dirs
-    except: pass
+    except Exception: pass
 else: from triton.common.build import libcuda_dirs
 
 # Try loading bitsandbytes and triton
@@ -150,7 +150,7 @@ import bitsandbytes as bnb
 try:
     cdequantize_blockwise_fp32 = bnb.functional.lib.cdequantize_blockwise_fp32
     libcuda_dirs()
-except:
+except Exception:
     warnings.warn(
         "Unsloth: Running `ldconfig /usr/lib64-nvidia` to link CUDA."\
     )
@@ -180,11 +180,11 @@ except:
         libcuda_dirs = lambda: None
         if Version(triton.__version__) >= Version("3.0.0"):
             try: from triton.backends.nvidia.driver import libcuda_dirs
-            except: pass
+            except Exception: pass
         else: from triton.common.build import libcuda_dirs
         cdequantize_blockwise_fp32 = bnb.functional.lib.cdequantize_blockwise_fp32
         libcuda_dirs()
-    except:
+    except Exception:
         warnings.warn(
             "Unsloth: CUDA is not linked properly.\n"\
             "Try running `python -m bitsandbytes` then `python -m xformers.info`\n"\
@@ -201,13 +201,13 @@ try:
     if Version(unsloth_zoo_version) < Version("2025.3.7"):
         try:
             os.system("pip install --upgrade --no-cache-dir --no-deps unsloth_zoo")
-        except:
+        except Exception:
             try:
                 os.system("pip install --upgrade --no-cache-dir --no-deps --user unsloth_zoo")
-            except:
+            except Exception:
                 raise ImportError("Unsloth: Please update unsloth_zoo via `pip install --upgrade --no-cache-dir --no-deps unsloth_zoo`")
     import unsloth_zoo
-except:
+except Exception:
     raise ImportError("Unsloth: Please install unsloth_zoo via `pip install unsloth_zoo`")
 pass
 

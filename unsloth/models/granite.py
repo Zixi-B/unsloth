@@ -29,7 +29,7 @@ try:
         GraniteModel,
         GraniteForCausalLM,
     )
-except:
+except Exception:
     from packaging.version import Version
 
     transformers_version = Version(transformers_version)
@@ -53,7 +53,7 @@ try:
         GraniteSdpaAttention,
         GraniteFlashAttention2,
     )
-except:
+except Exception:
     GraniteSdpaAttention   = GraniteAttention
     GraniteFlashAttention2 = GraniteAttention
 pass

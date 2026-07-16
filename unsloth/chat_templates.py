@@ -1674,7 +1674,7 @@ extra_eos_tokens = None,
                 f"{left_changed}"
             )
         pass
-    except:
+    except Exception:
         ending = chat_template[chat_template.find("{OUTPUT}") + len("{OUTPUT}"):]
 
         ending = re.escape(ending)
@@ -1685,7 +1685,7 @@ extra_eos_tokens = None,
         for j in range(1, len(response_part)):
             try_find = re.escape(response_part[:j])
             try: found = next(re.finditer("(" + try_find + ").+?\\{INPUT\\}", chat_template, flags = re.DOTALL | re.MULTILINE))
-            except: break
+            except Exception: break
         pass
         separator = found.group(1)
 
@@ -2017,7 +2017,7 @@ def test_chat_templates():
     # Vicuna
     try:
         from fastchat.conversation import get_conv_template
-    except:
+    except Exception:
         os.system("pip -qqq install git+https://github.com/lm-sys/FastChat.git")
         from fastchat.conversation import get_conv_template
     correct_prompt = get_conv_template("vicuna_v1.1")
@@ -2034,7 +2034,7 @@ def test_chat_templates():
 
     try:
         from fastchat.conversation import get_conv_template
-    except:
+    except Exception:
         os.system("pip -qqq install git+https://github.com/lm-sys/FastChat.git")
         from fastchat.conversation import get_conv_template
     correct_prompt = get_conv_template("zero_shot")

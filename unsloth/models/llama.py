@@ -53,7 +53,7 @@ try:
         LlamaSdpaAttention,
         LlamaFlashAttention2,
     )
-except:
+except Exception:
     LlamaSdpaAttention   = LlamaAttention
     LlamaFlashAttention2 = LlamaAttention
 pass
@@ -68,7 +68,7 @@ import re, os, inspect, math, sys
 import types
 try:
     from huggingface_hub.utils import get_token
-except:
+except Exception:
     # Old HF Hub versions <= 0.0.25
     from huggingface_hub.utils._token import get_token
 pass
@@ -1664,7 +1664,7 @@ class FastLlamaModel:
 
         from importlib.metadata import version as importlib_version
         try:    vllm_version = f" vLLM: {importlib_version('vllm')}."
-        except: vllm_version = ""
+        except Exception: vllm_version = ""
 
         statistics = \
            f"==((====))==  Unsloth {__version__}: Fast {model_patcher.__name__[4:-5]} patching. Transformers: {transformers_version}.{vllm_version}\n"\
@@ -1711,7 +1711,7 @@ class FastLlamaModel:
         try:
             with open(inspect.getfile(model_function), "r") as file:
                 has_rope_scaling = "self.config.rope_scaling" in file.read()
-        except: pass
+        except Exception: pass
         has_rope_scaling = True
 
         # If max_seq_length is not specified, use maximum fron config
@@ -1842,7 +1842,7 @@ class FastLlamaModel:
                 Trainer._original_training_loop = inner_training_loop
             else:
                 inner_training_loop = Trainer._original_training_loop
-        except:
+        except Exception:
             raise RuntimeError('Unsloth: Unsuccessfully patched inner_training_loop')
         pass
         
