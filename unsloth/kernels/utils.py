@@ -80,6 +80,55 @@ def _get_tensor_stream(tensor: torch_Tensor) -> c_void_p:
     return c_void_p(_cuda_getCurrentRawStream(tensor.device.index))
 pass
 
+
+def gated_activation_forward(kernel, gate, up):
+    # Shared launcher for gated activation forward Triton kernels (SwiGLU, GEGLU).
+    batch, seq_len, hd = gate.shape
+    n_elements = gate.numel()
+    device = gate.device
+    out = torch.empty((batch, seq_len, hd), dtype = gate.dtype, device = device)
+    grid = lambda meta: (triton.cdiv(n_elements, meta["BLOCK_SIZE"]),)
+    with torch_cuda_device(device):
+        kernel[grid](gate, up, out, n_elements, BLOCK_SIZE = 1024,)
+    return out
+pass
+
+
+def gated_activation_backward(kernel, DW, e, g):
+    # Shared launcher for gated activation backward Triton kernels (SwiGLU, GEGLU).
+    n_elements = e.numel()
+    grid = lambda meta: (triton.cdiv(n_elements, meta["BLOCK_SIZE"]),)
+    with torch_cuda_device(e.device):
+        kernel[grid](DW, e, g, n_elements, BLOCK_SIZE = 1024,)
+    return DW, e, g
+pass
+
+
+def unpack_quant_state(quant_state):
+    # Unpacks a bitsandbytes NF4 quant_state (new class or old list form)
+    # into the fields shared by fast_dequantize and fast_gemv.
+    if type(quant_state) is not list:
+        # New quant_state as a class
+        # https://github.com/TimDettmers/bitsandbytes/pull/763/files
+        absmax     = quant_state.absmax
+        shape      = quant_state.shape
+        dtype      = quant_state.dtype
+        blocksize  = quant_state.blocksize
+        offset     = quant_state.offset
+        state2     = quant_state.state2
+        absmax2    = state2.absmax
+        code2      = state2.code
+        blocksize2 = state2.blocksize
+        stats      = quant_state.code
+    else:
+        # Old quant_state as a list of lists
+        absmax, shape, dtype, blocksize, compressed_stats, _quant_type, stats = quant_state
+        offset, state2 = compressed_stats
+        absmax2, code2, blocksize2, _, _, _, _ = state2
+    pass
+    return absmax, shape, dtype, blocksize, offset, absmax2, code2, blocksize2, stats
+pass
+
 # Get array of CUDA streams and other buffers
 global CUDA_STREAMS
 global WEIGHT_BUFFERS
@@ -164,24 +213,8 @@ if HAS_CUDA_STREAM:
     @torch.inference_mode
     def fast_dequantize(W, quant_state = None, out = None, use_global_buffer = False):
         if quant_state is None: return W
-        if type(quant_state) is not list:
-            # New quant_state as a class
-            # https://github.com/TimDettmers/bitsandbytes/pull/763/files
-            absmax     = quant_state.absmax
-            shape      = quant_state.shape
-            dtype      = quant_state.dtype
-            blocksize  = quant_state.blocksize
-            offset     = quant_state.offset
-            state2     = quant_state.state2
-            absmax2    = state2.absmax
-            code2      = state2.code
-            blocksize2 = state2.blocksize
-        else:
-            # Old quant_state as a list of lists
-            absmax, shape, dtype, blocksize, compressed_stats, _, _ = quant_state
-            offset, state2 = compressed_stats
-            absmax2, code2, blocksize2, _, _, _, _ = state2
-        pass
+        absmax, shape, dtype, blocksize, offset, absmax2, code2, blocksize2, _stats = \
+            unpack_quant_state(quant_state)
         global CUDA_STREAMS
         device = W.device
         device_index = device.index
@@ -239,24 +272,8 @@ else:
     @torch.inference_mode
     def fast_dequantize(W, quant_state = None, out = None, use_global_buffer = False):
         if quant_state is None: return W
-        if type(quant_state) is not list:
-            # New quant_state as a class
-            # https://github.com/TimDettmers/bitsandbytes/pull/763/files
-            absmax     = quant_state.absmax
-            shape      = quant_state.shape
-            dtype      = quant_state.dtype
-            blocksize  = quant_state.blocksize
-            offset     = quant_state.offset
-            state2     = quant_state.state2
-            absmax2    = state2.absmax
-            code2      = state2.code
-            blocksize2 = state2.blocksize
-        else:
-            # Old quant_state as a list of lists
-            absmax, shape, dtype, blocksize, compressed_stats, _, _ = quant_state
-            offset, state2 = compressed_stats
-            absmax2, code2, blocksize2, _, _, _, _ = state2
-        pass
+        absmax, shape, dtype, blocksize, offset, absmax2, code2, blocksize2, _stats = \
+            unpack_quant_state(quant_state)
 
         n_elements_absmax = absmax.numel()
         device = W.device
@@ -297,23 +314,8 @@ if HAS_CUDA_STREAM:
         _, q_len, hd = X.shape
         # assert(q_len == 1)
 
-        if type(quant_state) is not list:
-            # https://github.com/TimDettmers/bitsandbytes/pull/763/files
-            absmax     = quant_state.absmax
-            shape      = quant_state.shape
-            dtype      = quant_state.dtype
-            blocksize  = quant_state.blocksize
-            stats      = quant_state.code
-            offset     = quant_state.offset
-            state2     = quant_state.state2
-            absmax2    = state2.absmax
-            code2      = state2.code
-            blocksize2 = state2.blocksize
-        else:
-            absmax, shape, dtype, blocksize, compressed_stats, quant_type, stats = quant_state
-            offset, state2 = compressed_stats
-            absmax2, code2, blocksize2, _, _, _, _ = state2
-        pass
+        absmax, shape, dtype, blocksize, offset, absmax2, code2, blocksize2, stats = \
+            unpack_quant_state(quant_state)
         global CUDA_STREAMS
         device = W.device
         device_index = device.index
@@ -368,23 +370,8 @@ else:
         _, q_len, hd = X.shape
         # assert(q_len == 1)
 
-        if type(quant_state) is not list:
-            # https://github.com/TimDettmers/bitsandbytes/pull/763/files
-            absmax     = quant_state.absmax
-            shape      = quant_state.shape
-            dtype      = quant_state.dtype
-            blocksize  = quant_state.blocksize
-            stats      = quant_state.code
-            offset     = quant_state.offset
-            state2     = quant_state.state2
-            absmax2    = state2.absmax
-            code2      = state2.code
-            blocksize2 = state2.blocksize
-        else:
-            absmax, shape, dtype, blocksize, compressed_stats, quant_type, stats = quant_state
-            offset, state2 = compressed_stats
-            absmax2, code2, blocksize2, _, _, _, _ = state2
-        pass
+        absmax, shape, dtype, blocksize, offset, absmax2, code2, blocksize2, stats = \
+            unpack_quant_state(quant_state)
         # assert(dtype == X.dtype)
         bout = shape[0]
         device = W.device

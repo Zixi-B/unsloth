@@ -15,7 +15,12 @@
 import triton
 import triton.language as tl
 import torch
-from .utils import calculate_settings, torch_cuda_device
+from .utils import (
+    calculate_settings,
+    torch_cuda_device,
+    gated_activation_forward,
+    gated_activation_backward,
+)
 
 
 @triton.jit
@@ -39,13 +44,7 @@ pass
 
 
 def swiglu_fg_kernel(e, g):
-    batch, seq_len, hd = e.shape
-    n_elements = e.numel()
-    h = torch.empty((batch, seq_len, hd), dtype = e.dtype, device = e.device)
-    grid = lambda meta: (triton.cdiv(n_elements, meta['BLOCK_SIZE']),)
-    with torch_cuda_device(e.device):
-        _fg_kernel[grid](e, g, h, n_elements, BLOCK_SIZE = 1024,)
-    return h
+    return gated_activation_forward(_fg_kernel, e, g)
 pass
 
 
@@ -92,10 +91,5 @@ pass
 
 
 def swiglu_DWf_DW_dfg_kernel(DW, e, g):
-    batch_seq_len, hd = e.shape
-    n_elements = e.numel()
-    grid = lambda meta: (triton.cdiv(n_elements, meta['BLOCK_SIZE']),)
-    with torch_cuda_device(e.device):
-        _DWf_DW_dfg_kernel[grid](DW, e, g, n_elements, BLOCK_SIZE = 1024,)
-    return DW, e, g
+    return gated_activation_backward(_DWf_DW_dfg_kernel, DW, e, g)
 pass
