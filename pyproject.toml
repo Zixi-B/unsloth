@@ -515,3 +515,7 @@ cu126-ampere-torch260 = [
 homepage = "http://www.unsloth.ai"
 documentation = "https://github.com/unslothai/unsloth"
 repository = "https://github.com/unslothai/unsloth"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
