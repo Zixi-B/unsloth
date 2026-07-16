@@ -55,7 +55,7 @@ def _wrap_fast_inference(generate, device_type, dtype, model):
 
         try:
             kwargs["pixel_values"] = kwargs["pixel_values"].to(model.dtype)
-        except:
+        except Exception:
             pass
 
         # Autocasted

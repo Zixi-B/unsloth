@@ -29,7 +29,7 @@ try:
         Qwen2SdpaAttention,
         Qwen2FlashAttention2,
     )
-except:
+except Exception:
     Qwen2SdpaAttention   = Qwen2Attention
     Qwen2FlashAttention2 = Qwen2Attention
 pass

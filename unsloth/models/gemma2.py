@@ -29,7 +29,7 @@ try:
         apply_rotary_pos_emb,
         repeat_kv,
     )
-except:
+except Exception:
     from packaging.version import Version
     transformers_version = Version(transformers_version)
     if not transformers_version >= Version("4.42"):
@@ -51,7 +51,7 @@ try:
         Gemma2SdpaAttention,
         Gemma2FlashAttention2,
     )
-except:
+except Exception:
     Gemma2SdpaAttention   = Gemma2Attention
     Gemma2FlashAttention2 = Gemma2Attention
 pass

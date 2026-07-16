@@ -151,7 +151,7 @@ try:
     from transformers.modeling_utils import logger as transformers_modeling_utils_logger
     transformers_modeling_utils_logger.addFilter(HideLoggingMessage("ForCausalLMLoss"))
     del transformers_modeling_utils_logger
-except:
+except Exception:
     pass
 
 # The model weights are not tied. Please use the `tie_weights` method before using the `infer_auto_device` function.
@@ -159,7 +159,7 @@ try:
     from accelerate.utils.modeling import logger as accelerate_utils_modeling_logger
     accelerate_utils_modeling_logger.addFilter(HideLoggingMessage("The model weights are not tied"))
     del accelerate_utils_modeling_logger
-except:
+except Exception:
     pass
 
 # Setting `pad_token_id` to `eos_token_id`
@@ -167,7 +167,7 @@ try:
     from transformers.generation.utils import logger as transformers_generation_utils_logger
     transformers_generation_utils_logger.addFilter(HideLoggingMessage("Setting `pad_token_id` to `eos_token_id`"))
     del transformers_generation_utils_logger
-except:
+except Exception:
     pass
 
 # =============================================
@@ -204,7 +204,7 @@ for model_name in model_architectures:
 
     try:
         config = inspect.getsource(eval(config_filename))
-    except:
+    except Exception:
         continue
     if "rope_scaling" in config: continue
     config = re.sub(
@@ -267,7 +267,7 @@ from transformers.utils import is_openai_available
 if is_openai_available():
     try:
         from openai import OpenAI
-    except:
+    except Exception:
         print("Unsloth: OpenAI failed to import - ignoring for now.")
         import transformers.utils
         def _is_openai_available(): return False
@@ -294,7 +294,7 @@ if major_version >= 8:
             try:
                 # See https://github.com/unslothai/unsloth/issues/1437
                 from flash_attn.flash_attn_interface import flash_attn_gpu
-            except:
+            except Exception:
                 from flash_attn.flash_attn_interface import flash_attn_cuda
             HAS_FLASH_ATTENTION = True
 
@@ -308,7 +308,7 @@ if major_version >= 8:
                     "To update flash-attn, do the below:\n"\
                     '\npip install --no-deps --upgrade "flash-attn>=2.6.3"'
                 )
-        except:
+        except Exception:
             print(
                 "Unsloth: Your Flash Attention 2 installation seems to be broken?\n"\
                 "A possible explanation is you have a new CUDA version which isn't\n"\
@@ -385,7 +385,7 @@ try:
     pass
     import xformers.ops.fmha as xformers
     xformers_attention = xformers.memory_efficient_attention
-except:
+except Exception:
     xformers = None
     xformers_attention = None
     xformers_version = None
@@ -596,7 +596,7 @@ if Version(peft_version) < Version("0.12.0"):
         LoraLayer.update_layer = LoraLayer_update_layer
         from peft.tuners.lora import LoraLayer
         LoraLayer.update_layer = LoraLayer_update_layer
-    except:
+    except Exception:
         logger.warning_once(
             "Unsloth unsuccessfully patched LoraLayer.update_layer. Please file a bug report.\n"\
             "Luckily, your training run will still work in the meantime!"
@@ -645,7 +645,7 @@ def _get_statistics(statistics = None, force_download = True):
                 return "other"
             pass
             try:    statistics = try_vllm_check()
-            except: statistics = "other"
+            except Exception: statistics = "other"
         pass
         if statistics is not None:
             from transformers import AutoModelForCausalLM
@@ -655,7 +655,7 @@ def _get_statistics(statistics = None, force_download = True):
             )
             del stats_model
         pass
-    except:
+    except Exception:
         pass
 pass
 
@@ -686,13 +686,13 @@ def get_statistics():
         elif vram <= 80: vram = 80
         else: vram = 96
         _get_statistics(f"vram-{vram}")
-    except:
+    except Exception:
         pass
     pass
     try:
         devices = torch.cuda.device_count()
         _get_statistics(f"{devices if devices <= 8 else 9}")
-    except:
+    except Exception:
         pass
     if disabled: enable_progress_bars()
 pass
@@ -813,7 +813,7 @@ def patch_linear_scaling(
 
     try:
         function = inspect.getsource(attention_module.__init__)
-    except:
+    except Exception:
         # Most likely already patched!
         return None, None
     where = function.find("def")
@@ -891,7 +891,7 @@ def patch_llama_rope_scaling(
 
     try:
         function = inspect.getsource(attention_module.__init__)
-    except:
+    except Exception:
         # Most likely already patched!
         return None, None
     where = function.find("def")
@@ -1269,5 +1269,5 @@ for j, function in enumerate(functions):
     if function.startswith("__") and function.endswith("__"):
         exec(f"def raise_{j}(*args, **kwargs): print('{function}')", globals(), locals())
         try: exec(f"EMPTY_LOGITS.{function} = raise_{j}", globals(), locals())
-        except: continue
+        except Exception: continue
 pass

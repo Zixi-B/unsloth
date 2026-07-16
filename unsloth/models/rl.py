@@ -89,10 +89,10 @@ def PatchRL(FastLanguageModel):
     unwrap = "unwrap_model_for_generation"
     for trainer in trainers:
         try: current_trainer = eval(f"trl.trainer.{trainer}")
-        except: continue
+        except Exception: continue
         if hasattr(current_trainer, unwrap):
             try: exec(f"trl.trainer.{trainer}.{unwrap} = unsloth_{unwrap}")
-            except: continue
+            except Exception: continue
     pass
 pass
 
@@ -176,9 +176,9 @@ def _patch_trl_rl_trainers(trainer_file = "grpo_trainer"):
     RLTrainer_name = name[0]
     RLConfig_name  = config[0]
     try: RLTrainer = eval(f"trl.trainer.{trainer_file}.{RLTrainer_name}")
-    except: return
+    except Exception: return
     try: RLConfig  = eval(f"trl.trainer.{trainer_file}.{RLConfig_name}" )
-    except: return
+    except Exception: return
 
     # Check name
     if RLTrainer.__name__.startswith("Unsloth"): return
@@ -613,7 +613,7 @@ def patch_functions(RLTrainer, trainer_file, RLTrainer_name, all_imports, import
         if not hasattr(RLTrainer, function): continue
         fx = getattr(RLTrainer, function)
         try: source = inspect.getsource(fx)
-        except: continue
+        except Exception: continue
         original_source = source
 
         # Check for function

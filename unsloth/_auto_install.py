@@ -13,7 +13,7 @@
 # limitations under the License.
 
 try: import torch
-except: raise ImportError('Install torch via `pip install torch`')
+except Exception: raise ImportError('Install torch via `pip install torch`')
 from packaging.version import Version as V
 v = V(torch.__version__)
 cuda = str(torch.version.cuda)

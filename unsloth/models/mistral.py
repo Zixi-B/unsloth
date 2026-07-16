@@ -31,7 +31,7 @@ try:
         MistralSdpaAttention,
         MistralFlashAttention2,
     )
-except:
+except Exception:
     MistralSdpaAttention   = MistralAttention
     MistralFlashAttention2 = MistralAttention
 pass

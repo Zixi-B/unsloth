@@ -63,7 +63,7 @@ pass
 
 try:
     from trl import SFTConfig as TrainingArguments
-except:
+except Exception:
     from transformers import TrainingArguments
 pass
 @dataclass
@@ -219,7 +219,7 @@ def _patch_trl_trainer():
 
     for x in trl_classes:
         try:    exec(f"trl.{x}Trainer.__init__ = _backwards_compatible_trainer(trl.{x}Trainer, trl.{x}Config)", globals())
-        except: continue
+        except Exception: continue
     pass
 
     trl.__UNSLOTH_BACKWARDS_COMPATIBLE__ = True

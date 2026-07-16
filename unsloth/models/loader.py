@@ -25,10 +25,10 @@ from .loader_utils import get_model_name
 import os, contextlib, sys
 try:
     from huggingface_hub import get_token
-except:
+except Exception:
     try:
         from huggingface_hub.utils import get_token
-    except:
+    except Exception:
         # For older versions of huggingface_hub
         from huggingface_hub.utils._token import get_token
     pass
